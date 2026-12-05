@@ -22,6 +22,8 @@ jobs:
         continue-on-error: true
       - run: pnpm icons
         continue-on-error: true
+      # Smoke test drives the built renderer, so create dist/ first.
+      - run: pnpm build
       # Smoke test drives a real Electron window; treat a headless runner quirk
       # as a warning so the installer still gets produced.
       - run: pnpm smoke

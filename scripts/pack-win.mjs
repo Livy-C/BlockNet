@@ -43,6 +43,9 @@ const builderArgs = ["--win", "nsis", "--x64"];
 if (unpackedOnly) {
   builderArgs.splice(0, builderArgs.length, "--win", "--dir", "--x64");
 }
+// CI=true makes electron-builder v26 attempt an implicit GitHub release publish.
+// These builds are distributed as Actions artifacts, so never publish.
+builderArgs.push("--publish", "never");
 run(bin("electron-builder"), builderArgs, "electron-builder");
 
 console.log("[pack] done -> release/");
