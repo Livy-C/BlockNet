@@ -39,6 +39,15 @@ export type Bookmark = {
   addedAt: number;
 };
 
+/** One committed navigation in the browser history (chrome://history). */
+export type HistoryEntry = {
+  id: string;
+  title: string;
+  url: string;
+  favicon: SiteIconId;
+  visitedAt: number;
+};
+
 /** A navigation that is still "in flight": the old page stays on screen while
  * the tab shows a spinner, exactly like Chrome before first paint. */
 export type NavigationLoad = {
@@ -145,6 +154,8 @@ export type EngineState = {
   instantLoad: boolean;
   /** user bookmarks, persisted separately from the narrative save (F10 keeps them) */
   bookmarks: Bookmark[];
+  /** committed navigations, newest first (cleared by a re-take) */
+  history: HistoryEntry[];
   /** bookmark bar visibility */
   bookmarksBar: boolean;
   /** which browser chrome to paint: Chrome (default) or the Blockrooms IE6 pastiche */
@@ -175,6 +186,8 @@ export type Actions = {
   /** add the page if missing, otherwise remove it (star button behaviour) */
   toggleBookmark: (url: string, title?: string) => void;
   removeBookmark: (id: string) => void;
+  removeHistoryEntry: (id: string) => void;
+  clearHistory: () => void;
   renameBookmark: (id: string, title: string) => void;
   toggleBookmarksBar: () => void;
   setBookmarksBar: (visible: boolean) => void;

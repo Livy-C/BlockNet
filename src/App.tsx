@@ -89,6 +89,11 @@ function useHotkeys(): void {
           actions.navigate("chrome://bookmarks");
           return;
         }
+        if (!event.shiftKey && key === "h") {
+          event.preventDefault();
+          actions.navigate("chrome://history");
+          return;
+        }
       }
 
       switch (event.key) {

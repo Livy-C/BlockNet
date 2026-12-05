@@ -84,6 +84,9 @@ export function ChromeSite({ url, state, actions }: SiteProps) {
       <section className="settings__section settings__section--muted">
         <h2>内部页面</h2>
         <div className="settings__links">
+          <button className="link-button" onClick={() => actions.navigate("chrome://history")}>
+            chrome://history
+          </button>
           <button className="link-button" onClick={() => actions.navigate("chrome://version")}>
             chrome://version
           </button>

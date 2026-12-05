@@ -7,6 +7,7 @@ import { ChromeSite } from "../sites/ChromeSite";
 import { ErrorSite } from "../sites/ErrorSite";
 import { FileSite } from "../sites/FileSite";
 import { ForumSite } from "../sites/ForumSite";
+import { HistorySite } from "../sites/HistorySite";
 import { HomeSite } from "../sites/HomeSite";
 import { DatabaseSite } from "../sites/DatabaseSite";
 import { LocalSite } from "../sites/LocalSite";
@@ -110,6 +111,14 @@ const SITES: SiteDefinition[] = [
     title: () => "收藏夹 - BlockNet",
     favicon: "star",
     render: BookmarksSite,
+  },
+  {
+    // Same ordering rule as bookmarks: history is a real page, not settings.
+    id: "chrome-history",
+    match: (url) => url.valid && url.scheme === "chrome" && url.host === "history",
+    title: () => "历史记录 - BlockNet",
+    favicon: "gear",
+    render: HistorySite,
   },
   {
     id: "chrome-internal",

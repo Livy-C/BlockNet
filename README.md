@@ -37,11 +37,12 @@ scripts/             build-all.mjs（一键打包）、pack-win.mjs、build-apk.
                      make-license.mjs、smoke.mjs、shoot.mjs、dev-electron.mjs
 src/
   bookmarks.css      收藏栏与 chrome://bookmarks 的样式
+  history.css        浏览历史（chrome://history）的样式
   engine/            URL 解析、虚拟时钟、随机数、触发匹配、状态 store（localStorage 存档与收藏）、
                      forumTypes.ts、search.ts（读取 Bing 结果并改写成虚拟 URL）
   content/           routes.ts（URL → 站点）、triggers.ts（剧本规则）、scenes.ts（可直接跳的场次）、
                      forum.ts（论坛版块、种子帖与本地存档）
-  sites/             每个虚构站点一个组件：Home / Database / Void / Error / NotFound / Local / Chrome / File / Bookmarks / Forum
+  sites/             每个虚构站点一个组件：Home / Database / Void / Error / NotFound / Local / Chrome / File / Bookmarks / History / Forum
   shell/             外壳：BrowserShell / Ie6Shell（两套并行外壳）、ShellViewport（共用页面区）、TabBar、AddressBar、
                      BookmarksBar、StatusBar、Ie6Icons.tsx、icons.tsx（内联 SVG 图标）、siteIcons.tsx（站点 favicon 的 SVG）、
                      故障层、假光标、弹层
@@ -159,8 +160,23 @@ BlockNet 不瞬间换页。每次导航都分两段：地址栏立刻切到目�
 | ![收藏栏](docs/screenshots/bm/01-bar-desktop.png) | ![收藏夹管理页](docs/screenshots/bm/03-manager.png) |
 
 收藏存在 localStorage 的 `blocknet.bookmarks.v1`，与剧情进度（`blocknet.progress.v1`）分开：
-F10 或 `?reset=1` 只重置剧情，收藏会保留。卸载安装包时才会问是否删除
+F10 或 `?reset=1` 只重置剧情与浏览历史，收藏会保留。卸载安装包时才会问是否删除
 `%APPDATA%\BlockNet`（收藏和存档都在这里）。
+
+## 历史（`chrome://history`）
+
+浏览历史和真的浏览器一样：每次真正提交的导航记一条，刷新不新增，后退/前进算一次。
+
+- **打开**：`Ctrl+H`、地址栏输入 `chrome://history`，或 `chrome://settings` 的"内部页面"。
+- **按天分组**：今天 / 昨天 / 更早的日期；每条显示时间、站点图标、标题和虚构 URL，点一下重新打开。
+- **搜索**：按标题和 URL 过滤，右上角计数显示"1 / 6 项"。
+- **删除**：每行右侧 × 删单条；"清除浏览记录"会先弹出二次确认，确认后才清空。
+- **存档**：只保存在本机 localStorage 的 `blocknet.history.v1`，最多 400 条；
+  F10（或 `?reset=1`）会连同剧情进度一起清空，收藏不受影响。
+
+| 历史记录 | 历史搜索 | 手机历史 |
+| --- | --- | --- |
+| ![历史记录](docs/screenshots/34-history.png) | ![历史搜索](docs/screenshots/35-history-search.png) | ![手机历史](docs/screenshots/36-history-mobile.png) |
 
 ## 块室数据库（`blr://blockrooms.database`）
 
@@ -271,7 +287,7 @@ pnpm dev            # 浏览器里开发（http://127.0.0.1:5173）
 pnpm dev:app        # 桌面外壳里开发（Electron 直接连 Vite）
 pnpm typecheck      # tsc --noEmit
 pnpm build          # 类型检查 + 产物到 dist/
-pnpm smoke          # 端到端冒烟测试（16 组场景、171 项断言，需要先 pnpm build）
+pnpm smoke          # 端到端冒烟测试（17 组场景、184 项断言，需要先 pnpm build）
 pnpm shoot          # 批量截图到 docs/screenshots/（需要先 pnpm build）
 ```
 
@@ -281,7 +297,7 @@ Windows 需要先让 `node` / `pnpm` 进入 PATH（本机在
 ## 测试与验收
 
 `pnpm smoke` 会拉起真正的 Electron，加载 `dist/` 里的生产 bundle，通过 `window.__blocknet`
-驱动真实 store 跑 16 组场景、171 项断言。它使用临时 userData 目录，不会碰你本机的存档与收藏。
+驱动真实 store 跑 17 组场景、184 项断言。它使用临时 userData 目录，不会碰你本机的存档与收藏。
 覆盖的都是"拍起来会翻车"的地方：
 
 | 场景 | 断言 |
@@ -301,10 +317,11 @@ Windows 需要先让 `node` / `pnpm` 进入 PATH（本机在
 | 加载与停止 | 目标地址先进地址栏、旧页面保留、标签转圈、按钮变 ×、状态栏报 host；虚拟时钟到点才提交并计一次访问；停止不计数；刷新也有加载但不涨计数 |
 | 搜索结果合并与分页 | 用固定的假 Bing 页面断言：两个相关查询页的 34 条外部结果全部保留、加本地 3 条共 37 条；首页 10 条、本地词条不排第一且落在第 9 位；原始提问词 "后室 是什么" 原样传给桥接层且不再显示"已按关键词"提示；外部地址全部改写成 `.blocknet`、元信息含"外部索引 34 条 / 含相关搜索"；页码 1–4 与"第 X / Y 页"、上一页/下一页禁用状态、第 2 页与第 4 页的行数和本地词条位置 |
 | 外部索引与 404 | `http://example.com/some/page` 落到 Chrome 风格 404（标题为域名、HTTP ERROR 404）且地址保留；搜索页离线时只显示本地索引并标注"外部索引不可用"；`*.invalid` 仍是 DNS 错误页 |
+| 浏览历史 | 首次启动 1 条；刷新不新增；`Ctrl+H` 打开历史页；导航后 6 条并按日分组；localStorage 落盘；搜索"论坛"过滤到 1 条；删除单条；清空要二次确认；清空后是空态 |
 | 块室论坛 | 首页 9 帖、5 版块的表格与统计栏；帖子页 postbit 头像/用户名/权限等级；打开 #3441、回复/刷新后保留；发帖预选版块并跳到新帖；搜索命中"宁静小村"且地址栏保留中文；锁定帖无回复框；`/t/0000` 空白页；未知版块 404；身份改名落盘 |
 | IE6 外壳 | `?layout=ie6` 启动 IE6 外壳；标题栏含 Microsoft Internet Explorer；六个经典菜单、工具栏命令、"地址(D)"、两站点链接栏与状态栏；不渲染 Chrome 标签条；首页与结果页换成 2001 年门户式搜索页（含 0001337 计数器与编号页码），不渲染 Chrome 搜索页；收藏菜单只有块室数据库/块室论坛并能打开论坛；导航后仍是 IE6；查看菜单切回 Chrome 后标签条恢复 |
 
-`pnpm shoot` 则是 33 张截图做视觉核对（Chrome 与 IE6 两套外壳、两套搜索页、数据库与论坛都覆盖）；两者都不需要模拟器或真机。
+`pnpm shoot` 则是 36 张截图做视觉核对（Chrome 与 IE6 两套外壳、两套搜索页、数据库与论坛都覆盖）；两者都不需要模拟器或真机。
 
 ## 打包
 
@@ -451,6 +468,7 @@ pnpm dist      # 打包时会自动跑到 pnpm icons
 | `http://127.0.0.1/` | 假 localhost：连接建立但无响应，最终 ERR_EMPTY_RESPONSE |
 | `chrome://settings/` | 每点一个设置项，界面就会抖一下并提示"已被锁定" |
 | `chrome://bookmarks/` | 收藏夹管理页：改名、删除、开关收藏栏、收藏当前页 |
+| `chrome://history/` | 浏览历史：按天分组、搜索、删单条、二次确认清空 |
 | `?layout=ie6` / `--layout=ie6` | 同一套内容换成 IE6 外壳；`chrome://settings` 里可随时切回 |
 | `file:///C:/Users/Public/Documents/README.txt` | 一份 1999 年的文本文件 |
 | 任意真实网址（`https://example.com/` 等） | Chrome 风格错误页（标题是域名，HTTP ERROR 404），地址栏保留这个地址，不发起页面请求 |
@@ -468,7 +486,7 @@ pnpm dist      # 打包时会自动跑到 pnpm icons
 - **窄窗预览（手机比例）**：`BlockNet.exe --size=390x844`，可和 `--url=...` 一起用，
   例如 `BlockNet.exe --url=blr://blockrooms.database --size=390x844` 可以提前看移动端构图
 - **快捷键**：F2 导演面板、F6 假光标、F8 暂停/继续虚拟时钟、F9 下一拍、F10 重置剧情进度（不动收藏）、
-  Ctrl+D 收藏当前页、Ctrl+Shift+B 收藏栏、Ctrl+Shift+O 收藏夹
+  Ctrl+D 收藏当前页、Ctrl+Shift+B 收藏栏、Ctrl+Shift+O 收藏夹、Ctrl+H 浏览历史
 - **固定舞台**：`?stage=1920x1080`，画面按 16:9 居中缩放，录屏裁切后可直接用
 - **重拍一致**：所有定时器走虚拟时钟，随机数固定种子，同一操作序列每次结果相同；
   加载时长按 URL 哈希固定，想跳过等待可打开导演面板的"瞬时加载"或加 `?instant=1`；
@@ -508,8 +526,8 @@ pnpm dist      # 打包时会自动跑到 pnpm icons
   或手动指回 `%LOCALAPPDATA%\Programs\BlockNet\BlockNet.exe`。
 - **收藏栏不显示**：按 `Ctrl+Shift+B`，或打开 `chrome://bookmarks` 勾选"显示收藏栏"。
   第一次收藏会自动显示收藏栏，之后按上次的状态记住。
-- **F10 会把收藏一起清掉吗**：不会。F10 / `?reset=1` 只清 `blocknet.progress.v1` 的剧情进度，
-  收藏单独存在 `blocknet.bookmarks.v1`。
+- **F10 会把收藏一起清掉吗**：不会。F10 / `?reset=1` 会清 `blocknet.progress.v1` 的剧情进度
+  和 `blocknet.history.v1` 的浏览历史，收藏单独存在 `blocknet.bookmarks.v1`，不受影响。
 - **搜索页没有"外部索引 BING"**：外部索引需要能访问 Bing。离线、被防火墙挡、或 Bing 返回的
   页面结构变了，都会让这一段消失（页面会标明"外部索引不可用"），本地索引和剧情不受影响。
   可以用 `https://www.bing.com/search?q=test` 在系统浏览器里确认网络是否可达。
@@ -527,7 +545,8 @@ pnpm dist      # 打包时会自动跑到 pnpm icons
 `src/content/routes.ts` 里登记匹配规则。想加一条剧本：往 `src/content/triggers.ts`
 里加一条 `Trigger`，`when` 写条件、`effects` 写后果。两者都是纯数据 + 纯组件，不需要改引擎。
 收藏栏和管理页分别在 `src/shell/BookmarksBar.tsx` 与 `src/sites/BookmarksSite.tsx`，
-样式集中在 `src/bookmarks.css`。
+样式集中在 `src/bookmarks.css`；浏览历史页在 `src/sites/HistorySite.tsx`，样式在 `src/history.css`，
+读写存档的逻辑在 `src/engine/store.ts` 的 `readHistory` / `saveHistory`。
 
 ## 边界
 
@@ -535,5 +554,6 @@ pnpm dist      # 打包时会自动跑到 pnpm icons
 - 唯一的对外网络请求是搜索时读取 Bing 结果页（只取标题与摘要，缓存 5 分钟）；搜索词之外不上传任何数据
 - 除外部索引外，所有"错误"都是本地演出来的；断网时外部索引自动消失，剧情体验不变
 - 剧情进度存在 localStorage（key `blocknet.progress.v1`），F10 或 `?reset=1` 清空
-- 收藏存在 localStorage（key `blocknet.bookmarks.v1`），与剧情互不影响；卸载时两者一起问你要不要删
+- 浏览历史存在 localStorage（key `blocknet.history.v1`），同样随 F10 / `?reset=1` 清空，最多 400 条
+- 收藏存在 localStorage（key `blocknet.bookmarks.v1`），与剧情互不影响；卸载时一起问你要不要删
 - 项目名与界面不使用 Chrome / Chromium 商标，"受控网络"是它自己的设定

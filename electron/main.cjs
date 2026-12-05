@@ -16,6 +16,9 @@ const SHOT = process.env.BLOCKNET_SHOT || "";
 // Optional "bottom": scroll the fictional page viewport before the frame is
 // taken, so the pager and the end of a long result list can be inspected.
 const SHOT_SCROLL = process.env.BLOCKNET_SHOT_SCROLL || "";
+// Optional JS run before the frame is taken; lets a still show state that has
+// to be reached by navigating (e.g. a populated chrome://history).
+const SHOT_SETUP = process.env.BLOCKNET_SHOT_SETUP || "";
 
 let mainWindow = null;
 let pendingDeepLink = null;
@@ -152,6 +155,10 @@ function setupShot() {
   mainWindow.webContents.once("did-finish-load", () => {
     setTimeout(async () => {
       try {
+        if (SHOT_SETUP) {
+          await mainWindow.webContents.executeJavaScript(SHOT_SETUP, true);
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
         if (SHOT_SCROLL) {
           await mainWindow.webContents.executeJavaScript(
             "(() => { const el = document.querySelector('.viewport__inner'); if (el) el.scrollTop = el.scrollHeight; else window.scrollTo(0, document.body.scrollHeight); })()",

@@ -12,9 +12,11 @@ import type {
   Effect,
   EngineState,
   Flags,
+  HistoryEntry,
   NavigationLoad,
   ParsedUrl,
   ShellLayout,
+  SiteIconId,
   TabState,
   TriggerContext,
 } from "./types";
@@ -22,6 +24,9 @@ import type {
 const STORAGE_KEY = "blocknet.progress.v1";
 // Bookmarks are user data, not narrative progress: F10 / ?reset=1 must keep them.
 const BOOKMARKS_KEY = "blocknet.bookmarks.v1";
+// Browser history is per-run: F10 / ?reset=1 starts a clean take.
+const HISTORY_KEY = "blocknet.history.v1";
+const HISTORY_LIMIT = 400;
 // Shell choice survives a reset as well: it is a viewer preference, not progress.
 const LAYOUT_KEY = "blocknet.layout.v1";
 
@@ -48,6 +53,52 @@ function param(name: string): string | null {
   } catch {
     return null;
   }
+}
+
+function readHistory(): HistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is HistoryEntry =>
+          !!item &&
+          typeof item.id === "string" &&
+          typeof item.url === "string" &&
+          typeof item.title === "string" &&
+          typeof item.visitedAt === "number",
+      )
+      .map((item) => ({ ...item, favicon: item.favicon ?? "globe" }))
+      .sort((a, b) => b.visitedAt - a.visitedAt)
+      .slice(0, HISTORY_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(): void {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+  } catch {
+    // storage disabled: history lives for this session only
+  }
+}
+
+function historyId(): string {
+  return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function historyEntryFor(parsed: ParsedUrl, visitedAt = Date.now()): HistoryEntry {
+  const site = resolveSite(parsed);
+  return {
+    id: historyId(),
+    title: site.title(parsed) || displayUrl(parsed),
+    url: parsed.normalized || parsed.raw,
+    favicon: (site.favicon ?? "globe") as SiteIconId,
+    visitedAt,
+  };
 }
 
 function readSaved(): Partial<Saved> {
@@ -121,8 +172,17 @@ function makeTab(url: string): TabState {
 }
 
 function createInitialState(): EngineState {
-  const saved = param("reset") === "1" ? {} : readSaved();
+  const isReset = param("reset") === "1";
+  const saved = isReset ? {} : readSaved();
   const savedBookmarks = readBookmarks();
+  if (isReset) {
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  const savedHistory = isReset ? [] : readHistory();
   const startUrl = param("url") || HOME_URL;
   const parsed = parseUrl(startUrl);
   const site = resolveSite(parsed);
@@ -162,6 +222,7 @@ function createInitialState(): EngineState {
     loading: null,
     instantLoad: param("instant") === "1" || param("load") === "instant",
     bookmarks: savedBookmarks.bookmarks,
+    history: [historyEntryFor(parsed), ...savedHistory].slice(0, HISTORY_LIMIT),
     bookmarksBar: savedBookmarks.bar,
     layout: initialLayout(),
   };
@@ -457,10 +518,14 @@ function applyNavigationTo(tabId: string, url: string, mode: NavMode, options: N
     };
   });
   const visits = { ...state.visits };
-  if (options.countVisit !== false && (!sameUrl || options.force)) {
+  const recordHistory = options.countVisit !== false && (!sameUrl || options.force);
+  if (recordHistory) {
     const key = visitKey(parsed);
     visits[key] = (visits[key] ?? 0) + 1;
   }
+  const history = recordHistory
+    ? [historyEntryFor(parsed), ...state.history].slice(0, HISTORY_LIMIT)
+    : state.history;
   if (isActive) {
     addressEffect = null;
     addressToken += 1;
@@ -468,6 +533,7 @@ function applyNavigationTo(tabId: string, url: string, mode: NavMode, options: N
   set({
     tabs,
     visits,
+    history,
     ...(isActive
       ? {
           address: displayUrl(parsed),
@@ -477,6 +543,7 @@ function applyNavigationTo(tabId: string, url: string, mode: NavMode, options: N
         }
       : {}),
   });
+  if (recordHistory) saveHistory();
   if (isActive) runTriggers("navigate");
 }
 
@@ -606,6 +673,7 @@ function reset(): void {
   // Only narrative progress is wiped; bookmarks survive a re-take (see readBookmarks).
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(HISTORY_KEY);
   } catch {
     // ignore
   }
@@ -626,6 +694,7 @@ function reset(): void {
     lockedUntil: 0,
     flags: {},
     visits: {},
+    history: [],
     fired: {},
     glitchUntil: 0,
     glitchIntensity: 0,
@@ -681,6 +750,19 @@ function toggleBookmark(url: string, title?: string): void {
     noticeKey: state.noticeKey + 1,
   });
   saveBookmarks();
+}
+
+function removeHistoryEntry(id: string): void {
+  const next = state.history.filter((item) => item.id !== id);
+  if (next.length === state.history.length) return;
+  set({ history: next });
+  saveHistory();
+}
+
+function clearHistory(): void {
+  if (state.history.length === 0) return;
+  set({ history: [], notice: "已清除全部历史记录", noticeKey: state.noticeKey + 1 });
+  saveHistory();
 }
 
 function removeBookmark(id: string): void {
@@ -749,6 +831,8 @@ export const actions: Actions = {
   setFakeCursor: (enabled: boolean) => set({ fakeCursor: enabled }),
   toggleBookmark,
   removeBookmark,
+  removeHistoryEntry,
+  clearHistory,
   renameBookmark,
   toggleBookmarksBar,
   setBookmarksBar,

@@ -11,6 +11,30 @@ const electronPath = require("electron");
 const root = process.cwd();
 const outDir = path.resolve(process.argv[2] || "docs/screenshots");
 
+// Reaching a populated chrome://history needs a few real navigations first; the
+// host runs this snippet inside the renderer before it captures the frame.
+const HISTORY_STEPS = `
+    const api = window.__blocknet;
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    api.actions.navigate('blr://blockrooms.database?record=level-11');
+    await wait(900);
+    api.actions.navigate('blr://blockrooms.forum');
+    await wait(900);
+    api.actions.navigate('chrome://settings');
+    await wait(900);
+    api.actions.navigate('chrome://history');
+    await wait(900);
+`;
+const HISTORY_VISITS = `(async () => {${HISTORY_STEPS}})();`;
+const HISTORY_SEARCH_SETUP = `(async () => {${HISTORY_STEPS}
+    const input = document.querySelector('.history__search input');
+    if (!input) return;
+    const proto = window.HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(input, '论坛');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(350);
+})();`;
+
 const shots = [
   { name: "01-home", url: "http://blocknet.search", delay: 1600 },
   { name: "02-search", url: "http://blocknet.search/find?q=%E5%90%8E%E5%AE%A4%E6%98%AF%E4%BB%80%E4%B9%88", delay: 6000 },
@@ -46,6 +70,9 @@ const shots = [
   { name: "31-ie6-search", url: "http://blocknet.search/find?q=%E5%90%8E%E5%AE%A4", delay: 6500, args: ["--layout=ie6"] },
   { name: "32-ie6-pager", url: "http://blocknet.search/find?q=%E5%90%8E%E5%AE%A4&page=2", delay: 6500, args: ["--layout=ie6"], scroll: true },
   { name: "33-ie6-search-mobile", url: "http://blocknet.search/find?q=%E5%90%8E%E5%AE%A4", delay: 6500, args: ["--layout=ie6", "--size=390x844"] },
+  { name: "34-history", url: "http://blocknet.search", delay: 1400, setup: HISTORY_VISITS },
+  { name: "35-history-search", url: "http://blocknet.search", delay: 1400, setup: HISTORY_SEARCH_SETUP },
+  { name: "36-history-mobile", url: "http://blocknet.search", delay: 1400, args: ["--size=390x844"], setup: HISTORY_VISITS },
 ];
 
 fs.mkdirSync(outDir, { recursive: true });
@@ -55,6 +82,7 @@ function capture(shot) {
     const target = path.join(outDir, shot.name + ".png");
     const env = { ...process.env, BLOCKNET_SHOT: target, BLOCKNET_SHOT_DELAY: String(shot.delay) };
     if (shot.scroll) env.BLOCKNET_SHOT_SCROLL = "bottom";
+    if (shot.setup) env.BLOCKNET_SHOT_SETUP = shot.setup;
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.VITE_DEV_SERVER_URL;
     const args = [".", ...(shot.args || [])];
