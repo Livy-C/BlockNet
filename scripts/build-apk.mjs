@@ -13,6 +13,8 @@ const javaHome = process.env.JAVA_HOME || (existsSync("D:\\jdks\\17") ? "D:\\jdk
 
 const env = { ...process.env, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: sdk };
 if (javaHome) env.JAVA_HOME = javaHome;
+// The local Gradle cache is preloaded and lives off the small system drive.
+if (!env.GRADLE_USER_HOME && existsSync("G:\\gradle-blocknet")) env.GRADLE_USER_HOME = "G:\\gradle-blocknet";
 
 function run(command, args, label, cwd = root) {
   console.log("[apk] " + label);

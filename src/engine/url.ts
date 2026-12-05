@@ -89,8 +89,22 @@ export function hostMatches(host: string, pattern: string): boolean {
   return host === pattern;
 }
 
+const RAW_AUTHORITY_RE = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)/i;
+
 export function pathSegments(url: ParsedUrl): string[] {
-  return url.path.split("/").filter(Boolean);
+  let path = url.path;
+  // Android WebView can hand a custom-scheme URL back as an opaque path:
+  // pathname "//blockrooms.forum/t/3441" with an empty host. routes.ts already
+  // recovers the host from the raw string, so recover the path here too.
+  if (!url.host) {
+    const match = RAW_AUTHORITY_RE.exec(url.raw.trim());
+    if (match && path.startsWith("//")) {
+      const authority = match[2].toLowerCase();
+      path = path.slice(2);
+      if (path.toLowerCase().startsWith(authority)) path = path.slice(authority.length);
+    }
+  }
+  return path.split("/").filter(Boolean);
 }
 
 export function queryOf(url: ParsedUrl, key: string): string {
