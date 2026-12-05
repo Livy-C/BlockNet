@@ -26,6 +26,7 @@ jobs:
       # as a warning so the installer still gets produced.
       - run: pnpm smoke
         continue-on-error: true
+        timeout-minutes: 3
       - run: pnpm pack:win
       - uses: actions/upload-artifact@v4
         with:
