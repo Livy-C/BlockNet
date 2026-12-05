@@ -40,6 +40,20 @@ import { SearchIcon } from "../shell/icons";
 
 type Navigate = (path: string) => void;
 
+function avatarLetter(name: string): string {
+  const first = Array.from(name.trim())[0];
+  return first ? first.toUpperCase() : "?";
+}
+
+function postbitSerial(name: string): { joined: string; posts: number } {
+  let seed = 0;
+  for (const char of name) seed = (seed * 31 + (char.codePointAt(0) ?? 0)) % 100000;
+  const year = 2004 + (seed % 9);
+  const month = String((seed % 12) + 1).padStart(2, "0");
+  const day = String((seed % 27) + 1).padStart(2, "0");
+  return { joined: year + "-" + month + "-" + day, posts: 12 + (seed % 880) };
+}
+
 function ForumSearch({
   initial,
   onSearch,
@@ -81,7 +95,7 @@ function ForumMasthead({ active, onNavigate }: { active: string; onNavigate: Nav
           </span>
           <span className="forum__brand-copy">
             <strong>BLOCKROOMS 论坛</strong>
-            <small>受控网络 · 域层协作节点 · NODE 12</small>
+            <small>块室内部网络 · 旧式公告板 · 自 1999 年</small>
           </span>
         </button>
         <span className="forum__frame-address">blr://blockrooms.forum</span>
@@ -134,12 +148,18 @@ function ThreadList({
 }) {
   if (!threads.length) return <div className="forum-empty">{emptyText}</div>;
   return (
-    <div className="forum-thread-list">
-      {threads.map((thread) => {
-        const board = boardForThread(thread);
-        const replies = repliesFor(data, thread.id);
-        const last = replies.length ? replies[replies.length - 1] : thread.opening;
-        return (
+    <div className="forum-thread-table">
+      <div className="forum-thread-table__head" aria-hidden="true">
+        <span>主题</span>
+        <span>回复</span>
+        <span>读取</span>
+      </div>
+      <div className="forum-thread-list">
+        {threads.map((thread) => {
+          const board = boardForThread(thread);
+          const replies = repliesFor(data, thread.id);
+          const last = replies.length ? replies[replies.length - 1] : thread.opening;
+          return (
           <button
             type="button"
             className="forum-thread-row"
@@ -151,8 +171,8 @@ function ThreadList({
                 {thread.pinned ? <em className="forum-badge forum-badge--pin">置顶</em> : null}
                 {thread.locked ? <em className="forum-badge forum-badge--lock">锁定</em> : null}
                 <em
-                  className="forum-badge"
-                  style={{ borderColor: board.accent, color: board.accent }}
+                  className="forum-badge forum-badge--board"
+                  style={{ borderLeftColor: board.accent }}
                 >
                   {board.name}
                 </em>
@@ -173,22 +193,125 @@ function ThreadList({
             </span>
             <span className="forum-thread-row__views">{thread.views} 读取</span>
           </button>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function PostCard({ post }: { post: ForumPost }) {
+function PostCard({ post, floor }: { post: ForumPost; floor: number }) {
+  const serial = postbitSerial(post.author.name);
   return (
     <article className="forum-post">
-      <div className="forum-post__meta">
-        <span className="forum-post__author">{authorLabel(post.author)}</span>
-        <span>发布于 {formatForumDate(post.postedAt)}</span>
-        <span>IP地址: {post.author.ip}</span>
+      <div className="forum-post__side">
+        <div className="forum-post__avatar" aria-hidden="true">
+          {avatarLetter(post.author.name)}
+        </div>
+        <div className="forum-post__author" title={authorLabel(post.author)}>
+          {post.author.name}
+        </div>
+        <div className="forum-post__rank">
+          {post.author.level ? "权限等级 " + post.author.level : "普通会员"}
+        </div>
+        <dl className="forum-post__info">
+          <div>
+            <dt>帖子</dt>
+            <dd>{serial.posts}</dd>
+          </div>
+          <div>
+            <dt>注册</dt>
+            <dd>{serial.joined}</dd>
+          </div>
+          <div>
+            <dt>IP</dt>
+            <dd>{post.author.ip}</dd>
+          </div>
+        </dl>
       </div>
-      <div className="forum-post__body">{post.body}</div>
+      <div className="forum-post__main">
+        <div className="forum-post__bar">
+          <span>发表于 {formatForumDate(post.postedAt)}</span>
+          <span>#{floor}</span>
+        </div>
+        <div className="forum-post__body">{post.body}</div>
+      </div>
     </article>
+  );
+}
+
+function BoardTable({
+  data,
+  onOpenBoard,
+  onOpenThread,
+}: {
+  data: ForumData;
+  onOpenBoard: (boardId: string) => void;
+  onOpenThread: (threadId: string) => void;
+}) {
+  return (
+    <table className="forum-table forum-board-table">
+      <thead>
+        <tr>
+          <th className="forum-board-table__icon" aria-hidden="true" />
+          <th>版块</th>
+          <th className="forum-board-table__num">主题</th>
+          <th className="forum-board-table__num">帖子</th>
+          <th className="forum-board-table__last">最后发表</th>
+        </tr>
+      </thead>
+      <tbody>
+        {FORUM_BOARDS.map((board) => {
+          const threads = boardThreads(data, board.id);
+          const postCount = threads.reduce(
+            (total, item) => total + 1 + repliesFor(data, item.id).length,
+            0,
+          );
+          const latest = [...threads].sort(
+            (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
+          )[0];
+          return (
+            <tr key={board.id}>
+              <td className="forum-board-table__icon">
+                <span className="forum-folder" style={{ borderColor: board.accent }}>
+                  <span style={{ background: board.accent }} />
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  className="forum-board-table__name"
+                  onClick={() => onOpenBoard(board.id)}
+                >
+                  {board.name}
+                </button>
+                <div className="forum-board-table__desc">{board.description}</div>
+              </td>
+              <td className="forum-board-table__num">{threads.length}</td>
+              <td className="forum-board-table__num">{postCount}</td>
+              <td className="forum-board-table__last">
+                {latest ? (
+                  <>
+                    <button
+                      type="button"
+                      className="forum-link forum-board-table__lastlink"
+                      onClick={() => onOpenThread(latest.id)}
+                    >
+                      {latest.title}
+                    </button>
+                    <div className="forum-board-table__lastmeta">
+                      {relativeForumTime(latest.updatedAt)} · {authorLabel(latest.author)}
+                    </div>
+                  </>
+                ) : (
+                  <span className="forum-board-table__lastmeta">还没有主题</span>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -220,8 +343,8 @@ function ForumLayout({
         <aside className="forum__side">{aside}</aside>
       </div>
       <footer className="forum__foot">
-        <span>BLR://BLOCKROOMS.FORUM</span>
-        <span>受控网络 · 帖子会记录你的节点地址</span>
+        <span>BLR://BLOCKROOMS.FORUM · 1999–2026</span>
+        <span>最佳浏览：IE 6.0 / 800×600 · 您是第 0001337 位访问者</span>
       </footer>
     </div>
   );
@@ -520,6 +643,33 @@ export function ForumSite({ url, actions }: SiteProps) {
         />
 
         <div className="forum-section-head">
+          <h2>版块列表</h2>
+          <span>共 {FORUM_BOARDS.length} 个版块</span>
+        </div>
+        <BoardTable
+          data={data}
+          onOpenBoard={(boardId) => go("/b/" + boardId)}
+          onOpenThread={openThread}
+        />
+        <div className="forum-statsbar">
+          <span>
+            主题总数 <b>{visibleThreads(data).length}</b>
+          </span>
+          <span>
+            帖子总数 <b>{countPosts(data)}</b>
+          </span>
+          <span>
+            会员总数 <b>137</b>
+          </span>
+          <span>
+            今日发帖 <b>3</b>
+          </span>
+          <span>
+            当前在线 <b>3</b>
+          </span>
+        </div>
+
+        <div className="forum-section-head">
           <h2>置顶公告</h2>
           <span>论坛维护组 / 档案室</span>
         </div>
@@ -604,10 +754,11 @@ export function ForumSite({ url, actions }: SiteProps) {
       targetBoard.id,
       <>
         <div className="forum-crumb">
+          <span className="forum-crumb__label">您的位置：</span>
           <button type="button" className="forum-link" onClick={() => go("/")}>
             论坛首页
           </button>
-          <span>/</span>
+          <span className="forum-crumb__sep">›</span>
           <button
             type="button"
             className="forum-link"
@@ -615,6 +766,8 @@ export function ForumSite({ url, actions }: SiteProps) {
           >
             {targetBoard.name}
           </button>
+          <span className="forum-crumb__sep">›</span>
+          <span className="forum-crumb__current">{target.title}</span>
         </div>
 
         <hr className="forum-rule" />
@@ -655,8 +808,8 @@ export function ForumSite({ url, actions }: SiteProps) {
         ) : null}
 
         <div className="forum-posts">
-          {posts.map((post) => (
-            <PostCard post={post} key={post.id} />
+          {posts.map((post, index) => (
+            <PostCard post={post} floor={index + 1} key={post.id} />
           ))}
         </div>
 
