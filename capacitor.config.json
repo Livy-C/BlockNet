@@ -1,0 +1,17 @@
+{
+  "appId": "app.blocknet.browser",
+  "appName": "BlockNet",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0b0b0d",
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

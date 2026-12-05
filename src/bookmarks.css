@@ -1,0 +1,348 @@
+/* Chrome-style bookmarks UI: shared by the shelf (BookmarksBar) and the
+   chrome://bookmarks manager page. Colours fall back to Chrome light values so
+   the feature still renders correctly before/without the shell theme vars. */
+
+/* ---------- bookmark shelf ---------- */
+
+.bmbar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: var(--bn-bookmark-bar-h, 34px);
+  min-height: var(--bn-bookmark-bar-h, 34px);
+  padding: 0 8px;
+  background: var(--bn-ui-bg, #ffffff);
+  border-bottom: 1px solid var(--bn-ui-border, #dadce0);
+  color: var(--bn-ui-text, #202124);
+  font-size: 12px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.bmbar__items {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.bmbar__items::-webkit-scrollbar {
+  display: none;
+}
+
+.bmbar__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  max-width: 190px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bmbar__item:hover,
+.bmbar__item:focus-visible {
+  background: var(--bn-ui-bg-hover, #f1f3f4);
+}
+
+.bmbar__item:focus-visible {
+  outline: 2px solid var(--bn-ui-accent, #1a73e8);
+  outline-offset: -2px;
+}
+
+.bmbar__favicon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.bmbar__title {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bn-ui-text, #202124);
+}
+
+.bmbar__remove {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--bn-ui-text-dim, #5f6368);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bmbar__item:hover .bmbar__remove,
+.bmbar__item:focus-within .bmbar__remove,
+.bmbar__item:focus-visible .bmbar__remove {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.bmbar__remove:hover {
+  background: #dadce0;
+  color: #202124;
+}
+
+.bmbar__empty {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bn-ui-text-dim, #5f6368);
+  font-size: 12px;
+  cursor: default;
+}
+
+.bmbar__manage {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  border-radius: 4px;
+  color: var(--bn-ui-text-dim, #5f6368);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.bmbar__manage:hover {
+  background: var(--bn-ui-bg-hover, #f1f3f4);
+  color: var(--bn-ui-text, #202124);
+}
+
+.bmbar__manage:focus-visible {
+  outline: 2px solid var(--bn-ui-accent, #1a73e8);
+  outline-offset: -2px;
+}
+
+/* ---------- chrome://bookmarks ---------- */
+
+.bmpage {
+  min-height: 100%;
+  padding: 26px 32px 40px;
+  background: var(--bn-ui-bg, #ffffff);
+  color: var(--bn-ui-text, #202124);
+  font-size: 13px;
+  user-select: none;
+}
+
+.bmpage__top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.bmpage__top h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.bmpage__count {
+  color: var(--bn-ui-text-dim, #5f6368);
+  font-size: 12px;
+}
+
+.bmpage__controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 8px 14px;
+  border: 1px solid var(--bn-ui-border, #dadce0);
+  border-radius: 8px;
+  background: var(--bn-ui-bg-dim, #f8f9fa);
+}
+
+.bmpage__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bmpage__toggle input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--bn-ui-accent, #1a73e8);
+  cursor: pointer;
+}
+
+.bmpage__add {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background: var(--bn-ui-accent, #1a73e8);
+  color: #ffffff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.bmpage__add:hover {
+  background: #1765cc;
+}
+
+.bmpage__add:focus-visible {
+  outline: 2px solid #174ea6;
+  outline-offset: 1px;
+}
+
+.bmpage__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #e8eaed;
+}
+
+.bmpage__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 8px;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.bmpage__row:hover {
+  background: var(--bn-ui-bg-dim, #f8f9fa);
+}
+
+.bmpage__favicon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.bmpage__name {
+  flex: 0 1 300px;
+  min-width: 60px;
+  padding: 3px 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  color: var(--bn-ui-text, #202124);
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.bmpage__name:hover {
+  background: rgba(32, 33, 36, 0.06);
+}
+
+.bmpage__name:focus-visible {
+  outline: 2px solid var(--bn-ui-accent, #1a73e8);
+  outline-offset: -2px;
+}
+
+.bmpage__edit {
+  flex: 0 1 300px;
+  min-width: 60px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--bn-ui-accent, #1a73e8);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--bn-ui-text, #202124);
+  font-size: 13px;
+  outline: none;
+  user-select: text;
+}
+
+.bmpage__url {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bn-ui-text-dim, #5f6368);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bmpage__remove {
+  flex: 0 0 auto;
+  height: 26px;
+  margin-left: 8px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--bn-ui-text-dim, #5f6368);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.bmpage__remove:hover {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+.bmpage__remove:focus-visible {
+  outline: 2px solid var(--bn-ui-accent, #1a73e8);
+  outline-offset: 1px;
+}
+
+.bmpage__empty {
+  margin: 0;
+  padding: 30px 6px;
+  color: var(--bn-ui-text-dim, #5f6368);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .bmbar {
+    padding: 0 4px;
+  }
+
+  .bmpage {
+    padding: 18px 14px 30px;
+  }
+
+  .bmpage__name,
+  .bmpage__edit {
+    flex-basis: 130px;
+    min-width: 60px;
+  }
+
+  .bmpage__url {
+    font-size: 11px;
+  }
+
+  .bmpage__row {
+    gap: 6px;
+  }
+}

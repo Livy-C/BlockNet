@@ -1,0 +1,56 @@
+appId: app.blocknet.browser
+productName: BlockNet
+copyright: © Blockrooms ARG
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**
+  - electron/**
+  - package.json
+
+# The Unifont licence must travel with every copy of the embedded font.
+extraResources:
+  - from: THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
+
+asar: true
+compression: maximum
+
+# Register the in-fiction protocols with Windows so blr://blockrooms.database
+# (and the legacy blockrooms:// scheme) open BlockNet instead of a browser error.
+protocols:
+  - name: BlockNet
+    schemes:
+      - blockrooms
+      - blr
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: BlockNet-${version}-setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: BlockNet
+  uninstallDisplayName: BlockNet
+  license: build/license.nsis.txt
+  include: installer.nsh
+  installerIcon: icon.ico
+  uninstallerIcon: icon.ico
+  installerHeader: installerHeader.bmp
+  installerHeaderIcon: icon.ico
+  installerSidebar: installerSidebar.bmp
+  uninstallerSidebar: uninstallerSidebar.bmp
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  artifactName: BlockNet-${version}-setup.${ext}

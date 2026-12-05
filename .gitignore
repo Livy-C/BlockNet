@@ -1,0 +1,29 @@
+node_modules/
+dist/
+release/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/keystore.properties
+*.keystore
+*.jks
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+.DS_Store
+*.log
+.env.local
+
+# DSH 本地工具目录
+.dsh-ops/
+.git-setup-tmp/
+NUL
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+*.iml
+Thumbs.db
+desktop.ini
+
